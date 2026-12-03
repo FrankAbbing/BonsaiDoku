@@ -1,0 +1,18 @@
+{
+  "name": "Bonsai Doku (FA) - Sakura Edition",
+  "short_name": "Bonsai Doku",
+  "description": "Dein Bestand - Pflege - Entwicklung",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#fff8fa",
+  "theme_color": "#8c3250",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

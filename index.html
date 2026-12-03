@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bonsai Doku (FA) - Sakura Edition</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#8c3250">
+<link rel="apple-touch-icon" href="icon-512.png">
+<style>
+*{box-sizing:border-box} body{margin:0;font-family:Segoe UI,Arial;background:#fff8fa;color:#333}
+header{background:linear-gradient(#fff0f5,#ffe4ec);padding:14px 18px 10px;text-align:center;border-bottom:2px solid #f0c8d7;position:relative;overflow:hidden}
+header h1{margin:0;color:#8c3250;font-size:24px} header p{margin:4px 0 0;color:#aa5a73}
+.petal{position:absolute;top:-10px;font-size:22px;line-height:1;color:#ff8fb0;text-shadow:0 0 6px #ffd6e3;animation:fall linear infinite;opacity:0.9}
+@keyframes fall{to{transform:translateY(80px) rotate(180deg);opacity:0}}
+.topbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:10px;background:#fff}
+button,input,select,textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid #e8a0b8;border-radius:8px;background:#fff}
+button{background:#8c3250;color:#fff;cursor:pointer;border:0} button.sec{background:#fff;color:#8c3250;border:1px solid #8c3250} button.small{padding:5px 8px;font-size:13px}
+main{display:grid;grid-template-columns:340px 1fr;gap:12px;padding:12px;max-width:1400px;margin:0 auto}
+.card{background:#fff;border:1px solid #f0c8d7;border-radius:12px;padding:12px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.list-item{padding:10px;border:1px solid #eee;border-radius:10px;margin-bottom:8px;cursor:pointer} .list-item.active{border-color:#8c3250;background:#fff0f5}
+.badge{display:inline-block;background:#ffe4ec;color:#8c3250;padding:2px 8px;border-radius:20px;font-size:12px;margin-right:4px}
+.due{background:#ffdddd;color:#a00}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px} .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.photo{width:100%;height:260px;object-fit:cover;border-radius:10px;background:#fff0f5;display:flex;align-items:center;justify-content:center}
+.log{border-left:4px solid #e8a0b8;padding-left:10px;margin:10px 0} .log img{max-width:220px;border-radius:8px;display:block;margin-top:6px}
+.compare{position:relative;overflow:hidden;border-radius:10px;height:360px;background:#222} .compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .compare input{position:absolute;bottom:10px;left:10px;right:10px;width:auto}
+dialog{border:0;border-radius:14px;padding:18px;max-width:620px;width:96%} dialog::backdrop{background:rgba(0,0,0,.4)}
+label{font-size:13px;color:#666;display:block;margin:10px 0 4px} label+*{width:100%}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+@media print{header,.topbar,.no-print{display:none!important} main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div id="petals"></div><h1>&#127799; Bonsai Doku (FA) - Sakura Edition</h1><p>Dein Bestand - Pflege - Entwicklung</p></header>
+<div class="topbar no-print">
+<button id="installBtn" onclick="installApp()" style="display:none;background:#2e7d32">&#128241; App installieren</button>
+<button onclick="exportBackup()">&#11015; Backup (inkl. Fotos)</button>
+<button class="sec" onclick="document.getElementById('importFile').click()">&#11014; Backup einladen</button><input type="file" id="importFile" accept=".json" hidden onchange="importBackup(event)">
+<button class="sec" onclick="exportCSV()">CSV Export</button>
+<button class="sec" onclick="showReminders(false)">&#128276; Erinnerungen</button>
+<button class="sec" onclick="openCalendar()">&#128197; Jahreskalender</button>
+<button class="sec" onclick="window.print()">&#128424; Steckbrief drucken</button>
+<button class="sec" onclick="donate()">&#10084;&#65038; Spenden via PayPal</button>
+</div>
+<main>
+<section class="card no-print">
+<input id="search" placeholder="Suche: Name, Art, Blattschnitt..." oninput="renderList()" style="width:100%;margin-bottom:8px">
+<select id="filterStage" onchange="renderList()" style="width:100%;margin-bottom:10px"><option>Alle Stadien</option><option>Pre-Bonsai / Rohmaterial</option><option>Aufbauphase (TPK / Beet)</option><option>Gestaltungsphase</option><option>Reifephase / Solit&auml;r</option></select>
+<button onclick="openTreeDialog(-1)" style="width:100%">+ Neuer Baum</button>
+<div id="treeList" style="margin-top:10px"></div>
+<div id="stats" style="font-size:13px;color:#888;margin-top:8px"></div>
+</section>
+<section class="card" id="detail"></section>
+</main>
+<dialog id="treeDlg"><h3 id="treeDlgTitle">Baum</h3>
+<label>Name *</label><input id="f_name">
+<label>Botanische Art</label><input id="f_species" list="speciesList"><datalist id="speciesList"></datalist>
+<label>Stadium</label><select id="f_stage"><option>Pre-Bonsai / Rohmaterial</option><option>Aufbauphase (TPK / Beet)</option><option>Gestaltungsphase</option><option>Reifephase / Solit&auml;r</option></select>
+<label>Stilform</label><input id="f_style" list="styleList"><datalist id="styleList"></datalist>
+<div class="grid2"><div><label>H&ouml;he cm</label><input id="f_height" type="number" value="30"></div><div><label>Nebari cm</label><input id="f_nebari" value="4.5"></div></div>
+<label>Schale</label><input id="f_pot" value="Teichpflanzkorb / Trainingsschale">
+<label>Substrat</label><input id="f_substrate" value="Akadama / Bims / Lava (1:1:1)">
+<div class="grid3"><div><label>Umtopfen</label><input id="f_repot" type="month"></div><div><label>D&uuml;ngen</label><input id="f_fert" type="date"></div><div><label>Draht</label><input id="f_wire" type="date"></div></div>
+<label>Hauptfoto</label><input id="f_photo" type="file" accept="image/*">
+<label>Pflegehinweise</label><textarea id="f_notes" rows="4"></textarea>
+<div style="display:flex;gap:8px;margin-top:12px"><button onclick="saveTree()">Speichern</button><button class="sec" onclick="closeDlg('treeDlg')">Abbrechen</button></div></dialog>
+<dialog id="logDlg"><h3>Pflege-Eintrag</h3>
+<label>Datum</label><input id="l_date" type="date"><label>Ma&szlig;nahme</label><select id="l_cat"><option>R&uuml;ckschnitt / Pinzieren</option><option>Umtopfen / Wurzelschnitt</option><option>Drahten / Spannen</option><option>D&uuml;ngen / Pflanzenschutz</option><option>Totholz (Jin / Shari)</option><option>Entwicklungs-Foto / Notiz</option></select>
+<label>Foto</label><input id="l_photo" type="file" accept="image/*"><label>Beschreibung</label><textarea id="l_text" rows="4"></textarea>
+<div style="display:flex;gap:8px;margin-top:12px"><button onclick="saveLog()">Speichern</button><button class="sec" onclick="closeDlg('logDlg')">Abbrechen</button></div></dialog>
+<dialog id="calDlg"><h3>Jahreskalender</h3><div id="calContent" style="white-space:pre-wrap;line-height:1.6"></div><button class="sec" onclick="closeDlg('calDlg')">Schlie&szlig;en</button></dialog>
+<script>
+function dec(s){let t=document.createElement('textarea'); t.innerHTML=s; return t.value;}
+function fix(s){if(typeof s!=='string') return s; let u=String.fromCharCode(252), a=String.fromCharCode(228), o=String.fromCharCode(246), ss=String.fromCharCode(223); return s.replace(/Bl\uFFFDhton/g,'Bl'+a+'hton').replace(/f\u00E4r Dickenwachstum/g,'f'+u+'r Dickenwachstum').replace(/f\u00E4r /g,'f'+u+'r ').replace(/F\u00E4r /g,'F'+u+'r ').replace(/D\u00FCngen/g,'D'+u+'ngen').replace(/\uFFFD/g, a).replace(/ä/g, a).replace(/ö/g, o).replace(/ü/g, u).replace(/ß/g, ss).replace(/Ä/g, String.fromCharCode(196)).replace(/Ö/g, String.fromCharCode(214)).replace(/Ü/g, String.fromCharCode(220));}
+function fixTree(t){['name','species','stage','style','pot','substrate','notes'].forEach(k=>{if(t[k]) t[k]=fix(dec(t[k]));}); if(t.logs) t.logs.forEach(l=>{if(l.text) l.text=fix(dec(l.text)); if(l.cat) l.cat=fix(dec(l.cat));}); return t;}
+let trees = JSON.parse(localStorage.getItem('bonsai_v3')||'[]').map(fixTree);
+let currentId = null, editId = -1, photoIdx = 0;
+const species=["Acer palmatum - F&auml;cherahorn","Acer palmatum 'Deshojo' - Roter F&auml;cherahorn","Acer palmatum 'Arakawa' - Korkrinden-Ahorn","Acer campestre - Feldahorn","Pinus sylvestris - Waldkiefer","Pinus parviflora - M&auml;dchenkiefer","Juniperus chinensis - Chinesischer Wacholder","Carpinus betulus - Hainbuche","Fagus sylvatica - Rotbuche","Prunus serrulata - Japanische Kirsche / Sakura","Malus - Zierapfel","Olea europaea - Olive","Ficus retusa - Ficus","Zelkova serrata - Japanische Zelkove","Ginkgo biloba - Ginkgo"];
+const styles=["Frei aufrecht (Moyogi)","Streng aufrecht (Chokkan)","Geneigt / Schr&auml;g (Shakan)","Kaskade (Kengai)","Halb-Kaskade (Han-Kengai)","Besenform (Hokidachi)","Windgepeitscht (Fukinagashi)","Literat (Bunjingi)","Wald / Gruppe (Yose-ue)","Doppelstamm (Sokan)"];
+document.getElementById('speciesList').innerHTML=species.map(s=>`<option value="${s}">`).join('');
+document.getElementById('styleList').innerHTML=styles.map(s=>`<option value="${s}">`).join('');
+if(!trees.length){trees=[
+{id:1,name:"F&auml;cherahorn Arakawa",species:"Acer palmatum Arakawa",stage:"Gestaltungsphase",style:"Frei aufrecht (Moyogi)",height:42,nebari:6.5,pot:"Oval, unglasiert (Tokoname)",substrate:"Akadama / Bims / Kiryu (2:1:1)",repot:"2027-03",fert:"2026-12-10",wire:"2027-01-15",notes:"Korkrinde entwickelt sich gut.",mainPhoto:"",logs:[{date:"2025-03-14",cat:"Umtopfen / Wurzelschnitt",text:"Wurzelschnitt ca. 30%, radiales Nebari geordnet.",photo:""}]},
+{id:2,name:"Feldahorn Rohling #04",species:"Acer campestre",stage:"Pre-Bonsai / Rohmaterial",style:"Besenform (Hokidachi)",height:35,nebari:8,pot:"Teichpflanzkorb 28x28 cm",substrate:"Bl&auml;hton / Kokosfaser / Bims",repot:"2026-04",fert:"2026-12-05",wire:"2027-02-01",notes:"Steht im TPK f&uuml;r Dickenwachstum.",mainPhoto:"",logs:[]}].map(fixTree); save();}
+function save(){localStorage.setItem('bonsai_v3',JSON.stringify(trees))}
+function fileToData(f){return new Promise(r=>{if(!f) r(""); else{let rd=new FileReader(); rd.onload=()=>r(rd.result); rd.readAsDataURL(f)}})}
+function renderList(){
+ let q=(document.getElementById('search').value||'').toLowerCase(), st=document.getElementById('filterStage').value;
+ let list=trees.filter(t=>(st==='Alle Stadien'||t.stage===st)&&(!q||(t.name+' '+t.species+' '+t.notes+' '+t.logs.map(l=>l.text+' '+l.cat).join(' ')).toLowerCase().includes(q)));
+ document.getElementById('treeList').innerHTML=list.map(t=>`<div class="list-item ${t.id===currentId?'active':''}" onclick="selectTree(${t.id})"><b>${t.name}</b><br><small>${t.species} | ${t.stage}</small><br><span class="badge ${t.repot&&t.repot<=new Date().toISOString().slice(0,7)?'due':''}">Umtopfen: ${t.repot||'-'}</span><span class="badge">D&uuml;ngen: ${t.fert||'-'}</span></div>`).join('')||'<p>Noch kein Baum. Leg oben einen an.</p>';
+ document.getElementById('stats').textContent=dec(`Bestand: ${trees.length} B&auml;ume`);
+}
+function photosOf(t){let a=[]; if(t.mainPhoto) a.push({date:'Stammdaten',cat:'Hauptfoto',photo:t.mainPhoto}); t.logs.forEach(l=>{if(l.photo) a.push({date:l.date,cat:l.cat,photo:l.photo})}); return a;}
+function selectTree(id){currentId=id; photoIdx=0; renderList(); renderDetail();}
+function renderDetail(){
+ let t=trees.find(x=>x.id===currentId); let el=document.getElementById('detail');
+ if(!t){el.innerHTML='<h2>Kein Baum ausgew&auml;hlt</h2><p>Links einen Baum w&auml;hlen oder neu anlegen.</p>'; return;}
+ let ph=photosOf(t); let cur=ph[photoIdx]||null;
+ el.innerHTML=`<h2 style="color:#8c3250;margin:0">${t.name} <small>[${t.stage}]</small></h2><p>Art: ${t.species} | Stil: ${t.style}</p>
+ <p><b>H&ouml;he:</b> ${t.height} cm | <b>Nebari:</b> ${t.nebari} cm | <b>Umtopfen:</b> ${t.repot} | <b>D&uuml;ngen:</b> ${t.fert} | <b>Draht:</b> ${t.wire}<br><b>Schale:</b> ${t.pot}<br><b>Substrat:</b> ${t.substrate}</p>
+ <div class="grid2"><div>${cur?`<img class="photo" src="${cur.photo}">`:`<div class="photo">&#127799; Kein Foto hinterlegt</div>`}<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px"><button class="small sec" onclick="photoIdx=Math.max(0,photoIdx-1);renderDetail()">&#9664;</button><small>${ph.length?photoIdx+1+' / '+ph.length+' - '+cur.date:''}</small><button class="small sec" onclick="photoIdx=Math.min(${ph.length-1},photoIdx+1);renderDetail()">&#9654;</button></div>
+ <div class="grid3" style="margin-top:8px"><button class="small sec" onclick="addPhoto()">+ Foto</button><button class="small sec" onclick="setMainPhoto()">Als Hauptfoto</button><button class="small sec" onclick="delPhoto()">Foto l&ouml;schen</button></div>
+ ${ph.length>=2?`<div style="margin-top:10px"><b>Vergleich Vorher / Nachher:</b><div class="compare"><img src="${ph[ph.length-1].photo}"><img id="cmpTop" src="${ph[0].photo}" style="clip-path:inset(0 50% 0 0)"><input type="range" value="50" oninput="document.getElementById('cmpTop').style.clipPath='inset(0 '+(100-this.value)+'% 0 0)'"></div><small>Slider ziehen: links = &auml;ltestes Foto, rechts = neustes</small></div>`:''}
+ </div><div><label>Pflegehinweise</label><textarea id="notesBox" rows="5" style="width:100%">${t.notes||''}</textarea><button onclick="saveNotes()" style="width:100%;margin-top:6px">Notizen speichern</button>
+ <div class="grid3" style="margin-top:8px"><button class="small" onclick="markDone('fert')">&#10003; D&uuml;ngen erledigt</button><button class="small" onclick="markDone('repot')">&#10003; Umtopfen erledigt</button><button class="small" onclick="markDone('wire')">&#10003; Draht erledigt</button></div>
+ <div style="display:flex;gap:8px;margin-top:8px"><button class="sec" onclick="openTreeDialog(${t.id})">Bearbeiten</button><button class="sec" onclick="deleteTree(${t.id})">L&ouml;schen</button><button class="sec" onclick="openLogDialog()">+ Pflege-Eintrag</button></div></div></div>
+ <h3>Entwicklungs- & Pflege-Chronik</h3>${t.logs.slice().reverse().map((l,i)=>`<div class="log"><b>${l.date} - ${l.cat}</b><br>${l.text}${l.photo?`<img src="${l.photo}">`:''}<br><button class="small sec" onclick="delLog(${t.logs.length-1-i})">Eintrag l&ouml;schen</button></div>`).join('')||'<p>Noch keine Eintr&auml;ge.</p>'}`;
+}
+async function addPhoto(){let inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.onchange=async()=>{let d=await fileToData(inp.files[0]); let t=trees.find(x=>x.id===currentId); t.logs.push({date:new Date().toISOString().slice(0,10),cat:'Entwicklungs-Foto / Notiz',text:'Foto',photo:d}); save(); photoIdx=photosOf(t).length-1; renderDetail();}; inp.click();}
+function setMainPhoto(){let t=trees.find(x=>x.id===currentId); let ph=photosOf(t); if(!ph.length) return; t.mainPhoto=ph[photoIdx].photo; save(); renderDetail(); alert('Als Hauptfoto gesetzt');}
+function delPhoto(){let t=trees.find(x=>x.id===currentId); let ph=photosOf(t); if(!ph.length) return; if(!confirm('Foto wirklich l&ouml;schen?')) return; let target=ph[photoIdx].photo; if(t.mainPhoto===target) t.mainPhoto=""; t.logs.forEach(l=>{if(l.photo===target) l.photo=""}); save(); renderDetail();}
+function saveNotes(){let t=trees.find(x=>x.id===currentId); t.notes=document.getElementById('notesBox').value; save(); renderList(); alert('Gespeichert');}
+function markDone(kind){let t=trees.find(x=>x.id===currentId); if(!t) return; let today=new Date().toISOString().slice(0,10);
+ if(kind==='repot'){t.repot=new Date(new Date().setFullYear(new Date().getFullYear()+1)).toISOString().slice(0,7); t.logs.push({date:today,cat:'Umtopfen / Wurzelschnitt',text:'Umgetopft am '+today,photo:''});}
+ if(kind==='fert'){let d=new Date(); d.setDate(d.getDate()+14); t.fert=d.toISOString().slice(0,10); t.logs.push({date:today,cat:'D&uuml;ngen / Pflanzenschutz',text:'Ged&uuml;ngt am '+today,photo:''});}
+ if(kind==='wire'){let d=new Date(); d.setDate(d.getDate()+30); t.wire=d.toISOString().slice(0,10); t.logs.push({date:today,cat:'Drahten / Spannen',text:'Draht-Kontrolle am '+today,photo:''});}
+ save(); renderDetail(); renderList(); alert('Erledigt markiert');}
+function openTreeDialog(id){editId=id; let t=trees.find(x=>x.id===id); document.getElementById('treeDlgTitle').textContent=id>0?'Bearbeiten':'Neuer Baum';
+ ['name','species','stage','style','height','nebari','pot','substrate','repot','fert','wire','notes'].forEach(k=>document.getElementById('f_'+k).value=t?dec(t[k]||''):'' ); document.getElementById('treeDlg').showModal();}
+async function saveTree(){let name=document.getElementById('f_name').value.trim(); if(!name) return alert('Name fehlt');
+ let data={name,species:document.getElementById('f_species').value,stage:document.getElementById('f_stage').value,style:document.getElementById('f_style').value,height:+document.getElementById('f_height').value,nebari:document.getElementById('f_nebari').value,pot:document.getElementById('f_pot').value,substrate:document.getElementById('f_substrate').value,repot:document.getElementById('f_repot').value,fert:document.getElementById('f_fert').value,wire:document.getElementById('f_wire').value,notes:document.getElementById('f_notes').value};
+ let ph=await fileToData(document.getElementById('f_photo').files[0]); if(ph) data.mainPhoto=ph;
+ if(editId>0){let t=trees.find(x=>x.id===editId); Object.assign(t,data); if(ph) t.mainPhoto=ph;} else {data.id=Date.now(); data.mainPhoto=ph||""; data.logs=[]; trees.push(data); currentId=data.id;}
+ save(); closeDlg('treeDlg'); renderList(); renderDetail();}
+function deleteTree(id){if(!confirm(dec('Baum + alle Eintr&auml;ge wirklich l&ouml;schen?'))) return; trees=trees.filter(t=>t.id!==id); if(currentId===id) currentId=null; save(); renderList(); renderDetail();}
+function openLogDialog(){if(!currentId) return alert('Erst Baum w&auml;hlen'); document.getElementById('l_date').value=new Date().toISOString().slice(0,10); document.getElementById('logDlg').showModal();}
+async function saveLog(){let t=trees.find(x=>x.id===currentId); let ph=await fileToData(document.getElementById('l_photo').files[0]); t.logs.push({date:document.getElementById('l_date').value,cat:document.getElementById('l_cat').value,text:document.getElementById('l_text').value,photo:ph}); save(); closeDlg('logDlg'); renderDetail();}
+function delLog(idx){if(!confirm(dec('Eintrag l&ouml;schen?'))) return; let t=trees.find(x=>x.id===currentId); t.logs.splice(idx,1); save(); renderDetail();}
+function showReminders(startup){let today=new Date().toISOString().slice(0,10), ym=today.slice(0,7), list=[]; trees.forEach(t=>{let n=dec(t.name); if(t.repot&&t.repot<=ym) list.push(n+' - UMTOPFEN seit '+t.repot); if(t.fert&&t.fert<=today) list.push(n+' - D\u00dcNGEN seit '+t.fert); if(t.wire&&t.wire<=today) list.push(n+' - DRAHT seit '+t.wire)}); if(!list.length){if(!startup) alert(dec('Alles gut! Nichts f&auml;llig.')); return;} alert(dec('F&auml;llig:')+'\n\n'+list.join('\n'));}
+function openCalendar(){let txt=`PFLEGE-KALENDER (Mitteleuropa)\n\nJan: Ruhe, Draht kontrollieren\nFeb: Erste Umtopfungen\nM&auml;r: Haupt-Umtopfzeit, D&uuml;ngen starten\nApr: Austrieb, Pinzieren\nMai: Wachstum, Drahten\nJun: Blattschnitt, Draht-Kontrolle!\nJul: Gie&szlig;en 2x, Schatten\nAug: Zweiter Austrieb\nSep: D&uuml;ngen f&uuml;r Ausreife\nOkt: Laub, Winterschutz\nNov: Einwintern, Jin/Shari\nDez: Ruhe, Planung\n\nDEINE TERMINE:\n`+trees.map(t=>`${dec(t.name)}: Umtopfen ${t.repot||'-'} | D&uuml;ngen ${t.fert||'-'} | Draht ${t.wire||'-'}`).join('\n'); document.getElementById('calContent').textContent=dec(txt); document.getElementById('calDlg').showModal();}
+function exportBackup(){let blob=new Blob([JSON.stringify(trees)],{type:'application/json'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='bonsai_backup_'+new Date().toISOString().slice(0,10)+'.json'; a.click();}
+function importBackup(e){let rd=new FileReader(); rd.onload=()=>{try{trees=JSON.parse(rd.result).map(fixTree); save(); renderList(); renderDetail(); alert(dec('Backup eingespielt: ')+trees.length+dec(' B&auml;ume'));}catch(err){alert(dec('Backup ung&uuml;ltig'))}}; rd.readAsText(e.target.files[0]);}
+function exportCSV(){let rows=[['ID','Name','Art','Stadium','Stil','H&ouml;he','Nebari','Schale','Substrat','Umtopfen','D&uuml;ngen','Draht','Notizen']]; trees.forEach(t=>rows.push([t.id,dec(t.name),dec(t.species),dec(t.stage),dec(t.style),t.height,t.nebari,dec(t.pot),dec(t.substrate),t.repot,t.fert,t.wire,dec(t.notes||'').replace(/;/g,',')])); let csv=rows.map(r=>r.join(';')).join('\n'); let blob=new Blob([csv],{type:'text/csv'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='bonsai_bestand.csv'; a.click();}
+function donate(){window.open('https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=frabbing@gmx.de&currency_code=EUR&item_name=Spende%20Bonsai%20Doku%20(FA)','_blank')}
+function closeDlg(id){document.getElementById(id).close()}
+for(let i=0;i<16;i++){let s=document.createElement('span'); s.className='petal'; s.innerHTML='&#10047;'; s.style.left=Math.random()*100+'%'; s.style.fontSize=(16+Math.random()*14)+'px'; s.style.color=['#ff8fb0','#ffb7cd','#ff5e8a','#ffc0d5'][Math.floor(Math.random()*4)]; s.style.animationDuration=(4+Math.random()*4)+'s'; s.style.animationDelay=(Math.random()*4)+'s'; document.getElementById('petals').appendChild(s);}
+renderList(); if(trees.length){currentId=trees[0].id; renderDetail();} showReminders(true);
+</script>
+<script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js'); }
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt=e; document.getElementById('installBtn').style.display='inline-block'; });
+function installApp(){ if(deferredPrompt){ deferredPrompt.prompt(); } }
+</script>
+</body>
+</html>
