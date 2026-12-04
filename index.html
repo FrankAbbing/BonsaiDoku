@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bonsai Doku (FA) - Sakura Edition</title>
+<title>Bonsai Doku (FA) - Sakura Edition - Beta 0.1</title>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#8c3250">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -31,7 +31,7 @@ label{font-size:13px;color:#666;display:block;margin:10px 0 4px} label+*{width:1
 </style>
 </head>
 <body>
-<header><div id="petals"></div><h1>&#127800; Bonsai Doku (FA) - Sakura Edition</h1><p>Dein Bestand - Pflege - Entwicklung</p></header>
+<header><div id="petals"></div><h1>&#127800; Bonsai Doku (FA) - Sakura Edition</h1><div style="font-size:12px;color:#8c3250;font-weight:bold;margin-top:4px">Version Beta 0.1</div><p>Dein Bestand - Pflege - Entwicklung</p></header>
 <div class="topbar no-print">
 <button id="installBtn" onclick="installApp()" style="display:none;background:#2e7d32">&#128241; App installieren</button>
 <button onclick="exportBackup()">&#11015; Backup (inkl. Fotos)</button>
@@ -52,6 +52,7 @@ label{font-size:13px;color:#666;display:block;margin:10px 0 4px} label+*{width:1
 </section>
 <section class="card" id="detail"></section>
 </main>
+<div style="text-align:center;font-size:12px;color:#999;padding:10px">Bonsai Doku (FA) - Version Beta 0.1</div>
 <dialog id="treeDlg"><h3 id="treeDlgTitle">Baum</h3>
 <label>Name *</label><input id="f_name">
 <label>Botanische Art</label><input id="f_species" list="speciesList"><datalist id="speciesList"></datalist>
